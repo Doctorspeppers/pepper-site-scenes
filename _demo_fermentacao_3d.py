@@ -405,10 +405,9 @@ class Fermentacao3D(ThreeDScene):
         rot_etanol.move_to(LEFT * 2.7 + UP * 2.75)
         rot_co2 = Text("gás carbônico ×2", font_size=30, color=RED_B)
         rot_co2.move_to(RIGHT * 2.9 + UP * 2.75)
-        equacao = MathTex(
-            r"\mathrm{C_6H_{12}O_6 \;\xrightarrow{\;levedura\;}\; "
-            r"2\,C_2H_5OH \;+\; 2\,CO_2}")
-        equacao.scale(0.95).move_to(DOWN * 3.3)
+        equacao = Text("C₆H₁₂O₆  →  2 C₂H₅OH  +  2 CO₂",
+                       font_size=38, color=WHITE)
+        equacao.move_to(DOWN * 3.3)
         self.add_fixed_in_frame_mobjects(rot_etanol, rot_co2, equacao)
         leg = trocar_texto_fixo(
             self, leg, "fermentação alcoólica: açúcar vira etanol e gás")
