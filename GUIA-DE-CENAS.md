@@ -124,7 +124,7 @@ código da cena (sem imports locais), copie o cabeçalho para cada arquivo.
   FadeIn do novo com referência nova (leg = legenda(...)).
 
 ## Validação automática (lint)
-- `tools/lint_cenas.py` (neste repo em `tools/`):
+- `tools/lint_cenas.py` (raiz da série; no ops em `scenes/tools/`):
   análise estática dos .py, sem renderizar. Pega notação literal
   ^/_ em texto, FadeTransform/Transform de texto, .scale() acumulativo
   em loop, caixa/chip sem margem automática ou sem centrar texto,
@@ -243,3 +243,49 @@ código da cena (sem imports locais), copie o cabeçalho para cada arquivo.
   acelerar a narração; assinatura corrigida para pepper.dev.br na
   vinheta e na base. Referência: `tools/montar_reel_v4.py`,
   `reels-teste/post1-reel-completo-v4.mp4`.
+
+### Gancho primeiro (feedback de métricas do reel 1, 2026-12-11)
+- Métricas do reel 1 (~1h no ar): 104 views, tempo médio 2s, 90,7%
+  de taxa de pulados — vinheta (2,6s) + cartão de abertura (~10s)
+  antes de qualquer conteúdo matava a retenção. Em compensação,
+  77,9% das views vieram das traduções (76% inglês): manter o teto
+  de 2:59 e o Pepper postando pelo app com a tradução ligada.
+- NOVO PADRÃO DE ABERTURA: **gancho primeiro** — cena mais forte do
+  post + pergunta-gancho falada e escrita grande (amarelo, topo) nos
+  primeiros ~3,5s; vinheta curta (~1s) e título DEPOIS do gancho;
+  sem cartão de abertura longo. Depois: ponte + partes no layout
+  tela toda de sempre (topo série+título, vídeo centro, legenda
+  karaokê, parte N de M + progresso, pepper.dev.br).
+- Referência: `tools/montar_reels_post2_post3.py`,
+  `reels-teste/post2-reel.mp4` (144,1s) e `post3-reel.mp4` (145,2s).
+
+## Helpers P0 do template (inspirados no 3Blue1Brown, 2026-12-11)
+
+Análise completa em `ANALISE-3B1B.md` (padrões aprendidos, código
+nosso). Implementados em `scenes/_template.py` — copiar junto com o
+cabeçalho para cada cena. Demo: `scenes/_demo_helpers.py`
+(`renders/helpers/demo-p0.mp4`); cena refeita p/ comparação:
+`scenes/fundamentos/05-backpropagation-helpers.py`.
+
+- `valor_cor(v, vmax=1.0)` — número → cor: azul positivo, vermelho
+  negativo, quase branco perto de zero. Assinatura visual p/ pesos,
+  ativações, células de matriz.
+- `seta_entre(a, b, rotulo=None)` — seta da borda de `a` à borda de
+  `b` (respiro 0,08 nas pontas) com rótulo fora da linha. O lint
+  acusa SET001 (aviso) no `buff=0` interno: intencional, as pontas
+  já nascem deslocadas das bordas.
+- `coluna(itens, buff=0.25)` / `fileira(itens, buff=0.25)` — blocos
+  uniformes com respiro num passo; numa `caixa()`/`chip()` só o fundo
+  estica, o texto não distorce nem sai do centro.
+- `destaque(obj)` — moldura amarela que entra, pulsa uma vez e sai
+  (teto do guardrail). Amarelo é só o foco do beat: nunca dois
+  destaques ao mesmo tempo.
+- `cascata(grupo, anim=FadeIn, lag=None, run_time=1.2)` — entrada em
+  cascata com lag proporcional ao tamanho do grupo; aceita animação
+  customizada: `cascata(dots, anim=lambda d: d.animate.move_to(...))`.
+- `trocar_texto(scene, antigo, "novo")` — FadeOut+FadeIn na mesma
+  posição devolvendo a referência nova (`leg = trocar_texto(...)`).
+  Substitui o `Transform` entre textos, proibido pelos guardrails.
+- Regra herdada do 3b1b: objeto que se repete em 3+ cenas vira classe
+  com método de animação próprio (P1: `RedeNeural`, `MatrizValores`,
+  `Medidor`, `fluxo`, `equacao` — ainda não implementados).
