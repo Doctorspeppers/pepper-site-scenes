@@ -1,16 +1,19 @@
+"""Cena refeita na revisao de 2026-12-12 (lote C) com os helpers P0 de
+scenes/_template.py: diagramas grandes na area segura, fontes legiveis no
+celular, setas com comprimento visivel e rotulos fora das setas."""
 from manim import *
 import numpy as np
 
-# Guardrail (ver scenes/GUIA-DE-CENAS.md): 1080p60 (padrão da série).
 config.pixel_width = 1920
 config.pixel_height = 1080
 config.frame_rate = 60
 
+
 def abertura(scene, titulo, subtitulo=None):
-    """Título de abertura: entra, segura e SAI por completo antes do conteúdo."""
-    t = Text(titulo, font_size=44)
+    """Titulo entra, segura e SAI por completo antes do conteudo."""
+    t = Text(titulo, font_size=48)
     if t.width > 12.5:
-        t.scale(12.5 / t.width)
+        t.scale_to_fit_width(12.5)
     grupo = VGroup(t)
     if subtitulo is not None:
         grupo.add(subtitulo.next_to(t, DOWN, buff=0.35))
@@ -18,70 +21,210 @@ def abertura(scene, titulo, subtitulo=None):
     scene.wait(0.7)
     scene.play(FadeOut(grupo, shift=UP * 0.3), run_time=0.6)
 
-def caixa(txt, w=2.8, h=1.05, cor=BLUE, pos=ORIGIN, fs=30):
-    _linhas = [Text(_l, font_size=fs, color=WHITE) for _l in txt.split("\n")]
-    t = VGroup(*_linhas).arrange(DOWN, buff=0.12) if len(_linhas) > 1 else _linhas[0]
-    # Margem interna mínima (feedback do Pepper, 2026-12-11): 0.35 por lado;
-    # a caixa cresce com o texto em vez de encolher a fonte.
+
+def caixa(texto, cor=BLUE, w=3.4, h=1.3, fs=34, pos=ORIGIN):
+    """Caixa com margem interna: cresce com o texto, texto sempre centrado."""
+    linhas = [Text(l, font_size=fs, color=WHITE) for l in texto.split("\n")]
+    t = VGroup(*linhas).arrange(DOWN, buff=0.12) if len(linhas) > 1 else linhas[0]
     largura = max(w, t.width + 0.7)
     altura = max(h, t.height + 0.36)
-    r = RoundedRectangle(corner_radius=0.12, width=largura, height=altura,
+    r = RoundedRectangle(corner_radius=0.14, width=largura, height=altura,
                          color=cor, fill_color=cor, fill_opacity=0.16,
-                         stroke_width=3)
+                         stroke_width=4)
     t.move_to(r.get_center())
     g = VGroup(r, t)
     g.move_to(pos)
     return g
 
-def rotulo(txt, cor=GREY_B, pos=ORIGIN, fs=32):
-    t = Text(txt, font_size=fs, color=cor)
-    if t.width > 12.6:
-        t.scale(12.6 / t.width)
+
+def chip(texto, cor=BLUE, fs=34, pos=ORIGIN):
+    t = Text(texto, font_size=fs, color=WHITE)
+    r = RoundedRectangle(corner_radius=0.12, width=max(1.4, t.width + 0.7),
+                         height=max(0.85, t.height + 0.36), color=cor,
+                         fill_color=cor, fill_opacity=0.18, stroke_width=3)
+    t.move_to(r.get_center())
+    g = VGroup(r, t)
+    g.move_to(pos)
+    return g
+
+
+def valor_cor(v, vmax=1.0):
+    """Numero -> cor: positivo azul, negativo vermelho, zero quase branco."""
+    t = min(abs(v) / vmax, 1.0) if vmax else 0.0
+    base = BLUE if v >= 0 else RED
+    return interpolate_color(WHITE, base, 0.25 + 0.75 * t)
+
+
+def _ponto_na_borda(obj, direcao):
+    c = obj.get_center()
+    dx, dy = direcao[0], direcao[1]
+    ts = []
+    if abs(dx) > 1e-6:
+        ts.append((obj.width / 2) / abs(dx))
+    if abs(dy) > 1e-6:
+        ts.append((obj.height / 2) / abs(dy))
+    return c + direcao * (min(ts) if ts else 0)
+
+
+def seta_entre(a, b, rotulo=None, cor=GREY_B, fs=30):
+    """Seta da borda de a a borda de b, rotulo fora da linha (acima)."""
+    ca, cb = a.get_center(), b.get_center()
+    d = cb - ca
+    norma = np.linalg.norm(d[:2])
+    direcao = d / norma if norma > 1e-6 else RIGHT
+    inicio = _ponto_na_borda(a, direcao) + direcao * 0.08
+    fim = _ponto_na_borda(b, -direcao) - direcao * 0.08
+    seta = Arrow(inicio, fim, buff=0, color=cor, stroke_width=6,
+                 max_tip_length_to_length_ratio=0.18)
+    grupo = VGroup(seta)
+    if rotulo is not None:
+        t = Text(rotulo, font_size=fs, color=cor)
+        perp = np.array([-direcao[1], direcao[0], 0.0])
+        if perp[1] < 0:
+            perp = -perp
+        meio = (inicio + fim) / 2
+        t.move_to(meio + perp * (t.height / 2 + 0.16))
+        grupo.add(t)
+    return grupo
+
+
+def _esticar_fundo(item, largura=None, altura=None):
+    if isinstance(item, VGroup) and len(item.submobjects) >= 2:
+        fundo = item.submobjects[0]
+        if largura is not None:
+            fundo.stretch_to_fit_width(largura)
+        if altura is not None:
+            fundo.stretch_to_fit_height(altura)
+        for resto in item.submobjects[1:]:
+            resto.move_to(fundo.get_center())
+    elif largura is not None:
+        item.scale(largura / item.width)
+    elif altura is not None:
+        item.scale(altura / item.height)
+
+
+def coluna(itens, buff=0.28):
+    """Blocos empilhados, todos da mesma largura, com respiro."""
+    itens = list(itens)
+    largura = max(i.width for i in itens)
+    for i in itens:
+        if i.width < largura - 1e-6:
+            _esticar_fundo(i, largura=largura)
+    return VGroup(*itens).arrange(DOWN, buff=buff)
+
+
+def fileira(itens, buff=0.28):
+    """Blocos lado a lado, todos da mesma altura, com respiro."""
+    itens = list(itens)
+    altura = max(i.height for i in itens)
+    for i in itens:
+        if i.height < altura - 1e-6:
+            _esticar_fundo(i, altura=altura)
+    return VGroup(*itens).arrange(RIGHT, buff=buff)
+
+
+def destaque(obj, cor=YELLOW, buff=0.16):
+    """Moldura que entra, pulsa uma vez e sai; nunca cobre o diagrama."""
+    moldura = SurroundingRectangle(obj, buff=buff, color=cor,
+                                   stroke_width=5, corner_radius=0.12)
+    return Succession(
+        Create(moldura, run_time=0.35),
+        moldura.animate.set_stroke(width=8),
+        moldura.animate.set_stroke(width=5),
+        FadeOut(moldura, run_time=0.35),
+    )
+
+
+def cascata(grupo, anim=FadeIn, lag=None, run_time=1.4, **kw):
+    itens = list(grupo.submobjects) if isinstance(grupo, VGroup) else list(grupo)
+    if lag is None:
+        lag = min(0.15, 1.0 / max(len(itens), 1))
+    return LaggedStart(*[anim(i, **kw) for i in itens],
+                       lag_ratio=lag, run_time=run_time)
+
+
+def trocar_texto(scene, antigo, novo_texto, fs=36, cor=None, run_time=0.6):
+    """FadeOut+FadeIn na mesma posicao; devolve a referencia nova."""
+    novo = Text(novo_texto, font_size=fs, color=cor or WHITE)
+    if novo.width > 12.4:
+        novo.scale_to_fit_width(12.4)
+    if antigo is None:
+        scene.play(FadeIn(novo, shift=UP * 0.15), run_time=run_time)
+        return novo
+    novo.move_to(antigo.get_center())
+    scene.play(AnimationGroup(FadeOut(antigo, shift=UP * 0.15),
+                              FadeIn(novo, shift=UP * 0.15), lag_ratio=0.35),
+               run_time=run_time)
+    return novo
+
+
+def anotacao(texto, cor=GREY_B, fs=29, pos=ORIGIN):
+    """Explicacao curta do papel de um elemento, legivel no celular."""
+    linhas = [Text(l, font_size=fs, color=cor) for l in texto.split("\n")]
+    t = VGroup(*linhas).arrange(DOWN, buff=0.1) if len(linhas) > 1 else linhas[0]
     t.move_to(pos)
     return t
 
-def legenda(txt, cor=YELLOW):
-    t = Text(txt, font_size=32, color=cor)
+
+def rotulo(texto, cor=WHITE, fs=34, pos=ORIGIN):
+    t = Text(texto, font_size=fs, color=cor)
     if t.width > 12.6:
-        t.scale(12.6 / t.width)
-    t.to_edge(DOWN, buff=0.35)
+        t.scale_to_fit_width(12.6)
+    t.move_to(pos)
     return t
 
-def seta(p1, p2, cor=YELLOW):
-    return Arrow(np.array(p1, dtype=float), np.array(p2, dtype=float), buff=0.05,
-                 color=cor, stroke_width=5, max_tip_length_to_length_ratio=0.16)
 
-def ponto(pos, cor=BLUE, r=0.09):
+def legenda(texto, cor=YELLOW):
+    """Faixa propria no rodape, fonte grande."""
+    t = Text(texto, font_size=37, color=cor)
+    if t.width > 12.6:
+        t.scale_to_fit_width(12.6)
+    t.to_edge(DOWN, buff=0.3)
+    return t
+
+
+def ponto(pos, cor=BLUE, r=0.11):
     return Dot(np.array(pos, dtype=float), color=cor, radius=r)
-
-def barra(x, h, cor=BLUE, base=-1.6, w=0.55):
-    r = Rectangle(width=w, height=h, color=cor, fill_color=cor, fill_opacity=0.75, stroke_width=2)
-    r.move_to([x, base + h / 2, 0])
-    return r
-
 
 class FechandoOLoop(Scene):
     def construct(self):
-        abertura(self, 'Fechando o loop', Text('observação, ação, ambiente', font_size=32, color=GREY_B))
-        leg = legenda("primeiro, só o modelo — como na parte anterior")
-        agente = caixa("agente\n(LLM + contexto)", w=3.5, h=1.5, cor=BLUE, pos=[-3.6,0.5,0])
-        amb = caixa("ambiente\n(arquivos, APIs)", w=3.5, h=1.5, cor=GREY, pos=[3.6,0.5,0])
-        aag = Text("decide a próxima ação\na partir do contexto", font_size=25, color=GREY_B).move_to([-3.6,-0.95,0])
-        aamb = Text("o que pode mudar:\narquivos, APIs, pessoas", font_size=25, color=GREY_B).move_to([3.6,1.95,0])
-        self.play(FadeIn(agente), FadeIn(amb), FadeIn(aag), FadeIn(aamb), FadeIn(leg), run_time=1.4); self.wait(2.2)
-        acao = seta([-2.0,1.15,0],[2.0,1.15,0], GREEN)
-        lab_acao = rotulo("ação", cor=GREEN, pos=[0,1.62,0])
-        arquivo = caixa("relatorio.md\ncriado", w=2.9, h=1.1, cor=GREEN, pos=[3.6,-1.35,0])
-        self.play(Create(acao), FadeIn(lab_acao), Succession(FadeOut(leg), FadeIn(leg := legenda("a ação sai do texto e altera o ambiente", GREEN))), run_time=1.6)
+        abertura(self, "Fechando o loop",
+                 Text("observação, ação, ambiente", font_size=34, color=GREY_B))
+        leg = legenda("primeiro, só o modelo, como na parte anterior")
+        agente = caixa("agente\nLLM + contexto", cor=BLUE, w=4.5, h=2.1,
+                       fs=38, pos=[-3.95, 0.95, 0])
+        amb = caixa("ambiente\narquivos e APIs", cor=GREY, w=4.5, h=2.1,
+                    fs=38, pos=[3.95, 0.95, 0])
+        aag = anotacao("decide a próxima ação\na partir do contexto", fs=30,
+                       pos=[-3.95, -1.15, 0])
+        aamb = anotacao("API: interface de\nprogramação de aplicações", fs=28,
+                        pos=[3.85, 2.72, 0])
+        self.play(FadeIn(agente), FadeIn(amb), FadeIn(aag), FadeIn(aamb),
+                  FadeIn(leg), run_time=1.5)
+        self.wait(2.0)
+        ida = seta_entre(Dot([-1.62, 1.5, 0]), Dot([1.62, 1.5, 0]),
+                         rotulo="ação", cor=GREEN, fs=34)
+        leg = trocar_texto(self, leg, "a ação sai do texto e altera o ambiente",
+                           cor=GREEN)
+        self.play(Create(ida), run_time=1.3)
         self.wait(1.6)
-        self.play(FadeIn(arquivo, shift=DOWN*0.3), Indicate(amb, color=GREEN), run_time=1.4); self.wait(2.0)
-        obs = seta([2.0,-0.15,0],[-2.0,-0.15,0], YELLOW)
-        lab_obs = rotulo("observação", cor=YELLOW, pos=[0,-0.62,0])
-        self.play(Create(obs), FadeIn(lab_obs), Succession(FadeOut(leg), FadeIn(leg := legenda("a observação volta: o que aconteceu de fato", YELLOW))), run_time=1.6)
-        self.wait(2.4)
-        ciclo = rotulo("observar  →  decidir  →  agir  →  observar …", cor=TEAL, pos=[0,2.55,0], fs=34)
-        self.play(FadeIn(ciclo, shift=DOWN*0.3), run_time=1.2); self.wait(2.2)
-        for cor in [GREEN, YELLOW]:
-            self.play(Indicate(acao if cor==GREEN else obs, color=cor), run_time=1.1)
-        self.play(Succession(FadeOut(leg), FadeIn(leg := legenda("o loop fechado é o que transforma modelo em agente", GREEN))), run_time=1.2)
-        self.wait(2.8)
+        arquivo = caixa("relatorio.md\ncriado", cor=GREEN, w=4.2, h=1.55,
+                        fs=36, pos=[3.95, -1.55, 0])
+        self.play(FadeIn(arquivo, shift=DOWN * 0.3), destaque(amb, cor=GREEN),
+                  run_time=1.5)
+        self.wait(1.8)
+        volta = seta_entre(Dot([1.62, 0.4, 0]), Dot([-1.62, 0.4, 0]),
+                           rotulo="observação", cor=YELLOW, fs=34)
+        leg = trocar_texto(self, leg, "a observação volta: o que aconteceu de fato",
+                           cor=YELLOW)
+        self.play(Create(volta), run_time=1.3)
+        self.wait(2.0)
+        ciclo = rotulo("observar  →  decidir  →  agir  →  observar",
+                       cor=TEAL, fs=34, pos=[-1.85, -2.72, 0])
+        self.play(FadeIn(ciclo, shift=UP * 0.25), run_time=1.1)
+        self.wait(1.8)
+        self.play(destaque(ida[0], cor=GREEN), run_time=1.0)
+        self.play(destaque(volta[0], cor=YELLOW), run_time=1.0)
+        leg = trocar_texto(self, leg, "o loop fechado transforma modelo em agente",
+                           cor=GREEN)
+        self.wait(2.6)

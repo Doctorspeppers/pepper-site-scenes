@@ -63,7 +63,7 @@ def nota(scene, atual, txt, cor=YELLOW):
 class PonteMcpAvaliacao(Scene):
     def construct(self):
         abertura(self, "Do ambiente à confiança", Text("recapitulando o post anterior", font_size=32, color=GREY_B))
-        esquerda = bloco("MCP e ambientes", "o agente ganha ferramentas\ne permissões para agir", BLUE)
+        esquerda = bloco("MCP e ambientes", "protocolo de contexto de modelo\no agente ganha ferramentas\ne permissões para agir", BLUE)
         direita = bloco("avaliação e segurança", "medir trajetórias\ne limitar o dano", GREEN)
         uniformizar([esquerda, direita])
         VGroup(esquerda, direita).arrange(RIGHT, buff=1.6).move_to([0, 0.85, 0])
@@ -86,7 +86,7 @@ class PonteMcpAvaliacao(Scene):
         cena = VGroup(esquerda, direita, rotulo_ant, rotulo_novo,
                       anot_esq, anot_dir, flecha, n)
         self.play(FadeOut(cena), run_time=0.8)
-        fim = Text("fechamento da Parte 2", font_size=44, color=YELLOW)
-        sub = Text("do modelo ao agente — a seguir, os projetos reais", font_size=32, color=GREY_B).next_to(fim, DOWN, buff=0.35)
+        fim = Text("último post da frente de IA", font_size=44, color=YELLOW)
+        sub = Text("do neurônio ao agente avaliado e cercado", font_size=32, color=GREY_B).next_to(fim, DOWN, buff=0.35)
         self.play(FadeIn(fim, shift=UP * 0.3), FadeIn(sub, shift=UP * 0.3), run_time=1.0)
         self.wait(2.1)

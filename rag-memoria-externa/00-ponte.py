@@ -1,17 +1,19 @@
-"""Cena da série Arquiteturas de Aprendizado (ver scenes/GUIA-DE-CENAS.md).
-Cabeçalho copiado de scenes/_template.py: o render recebe só o sceneCode."""
+"""Cena refeita na revisao de 2026-12-12 (lote C) com os helpers P0 de
+scenes/_template.py: diagramas grandes na area segura, fontes legiveis no
+celular, setas com comprimento visivel e rotulos fora das setas."""
 from manim import *
 import numpy as np
 
-# Guardrail: 1080p60 (padrão da série).
 config.pixel_width = 1920
 config.pixel_height = 1080
 config.frame_rate = 60
 
 
 def abertura(scene, titulo, subtitulo=None):
-    """Título de abertura: entra, segura e SAI por completo antes do conteúdo."""
-    t = Text(titulo, font_size=44)
+    """Titulo entra, segura e SAI por completo antes do conteudo."""
+    t = Text(titulo, font_size=48)
+    if t.width > 12.5:
+        t.scale_to_fit_width(12.5)
     grupo = VGroup(t)
     if subtitulo is not None:
         grupo.add(subtitulo.next_to(t, DOWN, buff=0.35))
@@ -20,67 +22,189 @@ def abertura(scene, titulo, subtitulo=None):
     scene.play(FadeOut(grupo, shift=UP * 0.3), run_time=0.6)
 
 
-def _ajusta(texto, largura_max):
-    if texto.width > largura_max:
-        texto.scale(largura_max / texto.width)
-    return texto
+def caixa(texto, cor=BLUE, w=3.4, h=1.3, fs=34, pos=ORIGIN):
+    """Caixa com margem interna: cresce com o texto, texto sempre centrado."""
+    linhas = [Text(l, font_size=fs, color=WHITE) for l in texto.split("\n")]
+    t = VGroup(*linhas).arrange(DOWN, buff=0.12) if len(linhas) > 1 else linhas[0]
+    largura = max(w, t.width + 0.7)
+    altura = max(h, t.height + 0.36)
+    r = RoundedRectangle(corner_radius=0.14, width=largura, height=altura,
+                         color=cor, fill_color=cor, fill_opacity=0.16,
+                         stroke_width=4)
+    t.move_to(r.get_center())
+    g = VGroup(r, t)
+    g.move_to(pos)
+    return g
 
 
-def caixa(texto, cor=BLUE, largura=3.2, altura=1.0, fs=32, preenchimento=0.12):
-    """Caixa arredondada com texto centrado (nunca sobre setas: rótulo interno).
-
-    Margem interna mínima de 0,35 por lado: se o texto pedir, a caixa cresce
-    (largura >= texto.width + 0,7; altura >= texto.height + 0,36) em vez de
-    o texto encolher e encostar na borda. Blocos pares de um diagrama devem
-    receber a mesma largura/altura (a do maior texto + margem)."""
-    if "\n" in texto:
-        # Linhas centradas uma a uma (Text multilinha alinha à esquerda).
-        t = VGroup(*[Text(linha, font_size=fs, color=WHITE)
-                     for linha in texto.split("\n")])
-        t.arrange(DOWN, buff=0.14)
-    else:
-        t = Text(texto, font_size=fs, color=WHITE)
-    largura = max(largura, t.width + 0.7)
-    altura = max(altura, t.height + 0.36)
-    rect = RoundedRectangle(corner_radius=0.15, width=largura, height=altura,
-                            color=cor, fill_color=cor, fill_opacity=preenchimento,
-                            stroke_width=4)
-    return VGroup(rect, t.move_to(rect.get_center()))
+def chip(texto, cor=BLUE, fs=34, pos=ORIGIN):
+    t = Text(texto, font_size=fs, color=WHITE)
+    r = RoundedRectangle(corner_radius=0.12, width=max(1.4, t.width + 0.7),
+                         height=max(0.85, t.height + 0.36), color=cor,
+                         fill_color=cor, fill_opacity=0.18, stroke_width=3)
+    t.move_to(r.get_center())
+    g = VGroup(r, t)
+    g.move_to(pos)
+    return g
 
 
-def legenda(texto, cor=GREY_B, fs=32):
-    """Faixa própria no rodapé, longe do desenho principal."""
-    return _ajusta(Text(texto, font_size=fs, color=cor), 12.4).to_edge(DOWN, buff=0.35)
+def valor_cor(v, vmax=1.0):
+    """Numero -> cor: positivo azul, negativo vermelho, zero quase branco."""
+    t = min(abs(v) / vmax, 1.0) if vmax else 0.0
+    base = BLUE if v >= 0 else RED
+    return interpolate_color(WHITE, base, 0.25 + 0.75 * t)
 
 
-def rotulo(texto, cor=WHITE, fs=32):
-    return Text(texto, font_size=fs, color=cor)
+def _ponto_na_borda(obj, direcao):
+    c = obj.get_center()
+    dx, dy = direcao[0], direcao[1]
+    ts = []
+    if abs(dx) > 1e-6:
+        ts.append((obj.width / 2) / abs(dx))
+    if abs(dy) > 1e-6:
+        ts.append((obj.height / 2) / abs(dy))
+    return c + direcao * (min(ts) if ts else 0)
 
 
+def seta_entre(a, b, rotulo=None, cor=GREY_B, fs=30):
+    """Seta da borda de a a borda de b, rotulo fora da linha (acima)."""
+    ca, cb = a.get_center(), b.get_center()
+    d = cb - ca
+    norma = np.linalg.norm(d[:2])
+    direcao = d / norma if norma > 1e-6 else RIGHT
+    inicio = _ponto_na_borda(a, direcao) + direcao * 0.08
+    fim = _ponto_na_borda(b, -direcao) - direcao * 0.08
+    seta = Arrow(inicio, fim, buff=0, color=cor, stroke_width=6,
+                 max_tip_length_to_length_ratio=0.18)
+    grupo = VGroup(seta)
+    if rotulo is not None:
+        t = Text(rotulo, font_size=fs, color=cor)
+        perp = np.array([-direcao[1], direcao[0], 0.0])
+        if perp[1] < 0:
+            perp = -perp
+        meio = (inicio + fim) / 2
+        t.move_to(meio + perp * (t.height / 2 + 0.16))
+        grupo.add(t)
+    return grupo
+
+
+def _esticar_fundo(item, largura=None, altura=None):
+    if isinstance(item, VGroup) and len(item.submobjects) >= 2:
+        fundo = item.submobjects[0]
+        if largura is not None:
+            fundo.stretch_to_fit_width(largura)
+        if altura is not None:
+            fundo.stretch_to_fit_height(altura)
+        for resto in item.submobjects[1:]:
+            resto.move_to(fundo.get_center())
+    elif largura is not None:
+        item.scale(largura / item.width)
+    elif altura is not None:
+        item.scale(altura / item.height)
+
+
+def coluna(itens, buff=0.28):
+    """Blocos empilhados, todos da mesma largura, com respiro."""
+    itens = list(itens)
+    largura = max(i.width for i in itens)
+    for i in itens:
+        if i.width < largura - 1e-6:
+            _esticar_fundo(i, largura=largura)
+    return VGroup(*itens).arrange(DOWN, buff=buff)
+
+
+def fileira(itens, buff=0.28):
+    """Blocos lado a lado, todos da mesma altura, com respiro."""
+    itens = list(itens)
+    altura = max(i.height for i in itens)
+    for i in itens:
+        if i.height < altura - 1e-6:
+            _esticar_fundo(i, altura=altura)
+    return VGroup(*itens).arrange(RIGHT, buff=buff)
+
+
+def destaque(obj, cor=YELLOW, buff=0.16):
+    """Moldura que entra, pulsa uma vez e sai; nunca cobre o diagrama."""
+    moldura = SurroundingRectangle(obj, buff=buff, color=cor,
+                                   stroke_width=5, corner_radius=0.12)
+    return Succession(
+        Create(moldura, run_time=0.35),
+        moldura.animate.set_stroke(width=8),
+        moldura.animate.set_stroke(width=5),
+        FadeOut(moldura, run_time=0.35),
+    )
+
+
+def cascata(grupo, anim=FadeIn, lag=None, run_time=1.4, **kw):
+    itens = list(grupo.submobjects) if isinstance(grupo, VGroup) else list(grupo)
+    if lag is None:
+        lag = min(0.15, 1.0 / max(len(itens), 1))
+    return LaggedStart(*[anim(i, **kw) for i in itens],
+                       lag_ratio=lag, run_time=run_time)
+
+
+def trocar_texto(scene, antigo, novo_texto, fs=36, cor=None, run_time=0.6):
+    """FadeOut+FadeIn na mesma posicao; devolve a referencia nova."""
+    novo = Text(novo_texto, font_size=fs, color=cor or WHITE)
+    if novo.width > 12.4:
+        novo.scale_to_fit_width(12.4)
+    if antigo is None:
+        scene.play(FadeIn(novo, shift=UP * 0.15), run_time=run_time)
+        return novo
+    novo.move_to(antigo.get_center())
+    scene.play(AnimationGroup(FadeOut(antigo, shift=UP * 0.15),
+                              FadeIn(novo, shift=UP * 0.15), lag_ratio=0.35),
+               run_time=run_time)
+    return novo
+
+
+def anotacao(texto, cor=GREY_B, fs=29, pos=ORIGIN):
+    """Explicacao curta do papel de um elemento, legivel no celular."""
+    linhas = [Text(l, font_size=fs, color=cor) for l in texto.split("\n")]
+    t = VGroup(*linhas).arrange(DOWN, buff=0.1) if len(linhas) > 1 else linhas[0]
+    t.move_to(pos)
+    return t
+
+
+def rotulo(texto, cor=WHITE, fs=34, pos=ORIGIN):
+    t = Text(texto, font_size=fs, color=cor)
+    if t.width > 12.6:
+        t.scale_to_fit_width(12.6)
+    t.move_to(pos)
+    return t
+
+
+def legenda(texto, cor=YELLOW):
+    """Faixa propria no rodape, fonte grande."""
+    t = Text(texto, font_size=37, color=cor)
+    if t.width > 12.6:
+        t.scale_to_fit_width(12.6)
+    t.to_edge(DOWN, buff=0.3)
+    return t
+
+
+def ponto(pos, cor=BLUE, r=0.11):
+    return Dot(np.array(pos, dtype=float), color=cor, radius=r)
 
 class Ponte(Scene):
     def construct(self):
         abertura(self, "Ponte: das ferramentas à memória externa",
-                 Text("o agente já age no mundo", font_size=32, color=GREY_B))
-        larg = max(Text(l, font_size=28).width for t in ["tool use\nagente chama ferramentas", "e o conhecimento fora\ndos pesos do modelo?"] for l in t.split(chr(10))) + 0.7  # largura da maior linha
-        anterior = caixa("tool use\nagente chama ferramentas", cor=GREY_B, largura=larg, altura=1.7, fs=28)
-        anterior.move_to(LEFT * 3.55 + UP * 0.7)
-        anota_ant = rotulo("post anterior", cor=GREY_B, fs=25)
-        anota_ant.next_to(anterior, DOWN, buff=0.3)
-        nota = legenda("post anterior: ferramentas dão mãos ao agente")
-        self.play(FadeIn(anterior, shift=RIGHT * 0.3), FadeIn(anota_ant),
-                  FadeIn(nota), run_time=1.8)
-        self.wait(2.0)
-        pergunta = caixa("e o conhecimento fora\ndos pesos do modelo?", cor=YELLOW, largura=larg, altura=1.7, fs=28)
-        pergunta.move_to(RIGHT * 3.55 + UP * 0.7)
-        anota_perg = rotulo("a pergunta deste post", cor=GREY_B, fs=25)
-        anota_perg.next_to(pergunta, DOWN, buff=0.3)
-        seta = Arrow(anterior.get_right(), pergunta.get_left(),
-                     color=YELLOW, buff=0.1, stroke_width=7)
-        self.play(GrowArrow(seta), FadeIn(pergunta, shift=LEFT * 0.3),
-                  FadeIn(anota_perg), run_time=1.8)
-        self.wait(2.0)
-        fecho = legenda("agora: RAG — buscar antes de responder", cor=GREEN, fs=34)
-        self.play(FadeOut(nota), FadeIn(fecho),
-                  Indicate(pergunta, color=YELLOW, scale_factor=1.04), run_time=1.4)
-        self.wait(2.6)
+                 Text("o agente já age no mundo", font_size=34, color=GREY_B))
+        anterior = caixa("tool use\nchama ferramentas", cor=GREY_B,
+                         w=5.2, h=2.4, fs=36, pos=[-3.45, 1.2, 0])
+        pergunta = caixa("e o conhecimento fora\ndos pesos do modelo?",
+                         cor=YELLOW, w=5.2, h=2.4, fs=34, pos=[3.45, 1.2, 0])
+        aanot = anotacao("post anterior", fs=30, pos=[-3.45, -1.0, 0])
+        panot = anotacao("a pergunta deste post", fs=30, pos=[3.45, -1.0, 0])
+        leg = legenda("post anterior: ferramentas dão mãos ao agente")
+        self.play(FadeIn(anterior, shift=RIGHT * 0.3), FadeIn(aanot),
+                  FadeIn(leg), run_time=1.6)
+        self.wait(2.2)
+        self.play(Create(seta_entre(anterior, pergunta, cor=YELLOW)),
+                  FadeIn(pergunta, shift=LEFT * 0.3), FadeIn(panot), run_time=1.7)
+        self.wait(2.2)
+        leg = trocar_texto(self, leg,
+                           "RAG, geração aumentada por recuperação: buscar antes",
+                           cor=GREEN)
+        self.play(destaque(pergunta, cor=YELLOW), run_time=1.2)
+        self.wait(2.8)

@@ -71,10 +71,11 @@ class ODialDaAutonomia(Scene):
         arco = Arc(radius=2.5, start_angle=0.15, angle=PI - 0.3, color=GREY_B, stroke_width=6).move_to(centro + [0, 1.25, 0])
         self.play(Create(arco), run_time=1.5)
         niveis = [("sugere", 2.85), ("revisa", 2.05), ("executa", 1.15), ("executa e audita", 0.3)]
+        desloc = {"sugere": [-0.62, 0.12], "revisa": [-0.1, 0.38],
+                  "executa": [0.18, 0.38], "executa e audita": [0.12, -1.08]}
         for nome, ang in niveis:
             pos = centro + np.array([3.05*np.cos(ang), 3.05*np.sin(ang), 0])
-            if nome == "executa e audita":
-                pos = pos + np.array([0.25, -0.85, 0])  # rotulo fora do arco
+            pos = pos + np.array([*desloc[nome], 0])  # rotulo fora do arco e da marca
             marca = ponto(centro + np.array([2.5*np.cos(ang), 2.5*np.sin(ang), 0]), YELLOW, 0.09)
             rot = tx(nome, pos, WHITE, 28)
             self.play(FadeIn(marca), FadeIn(rot), run_time=0.75)
@@ -84,15 +85,15 @@ class ODialDaAutonomia(Scene):
         self.play(Create(ponteiro), FadeIn(eixo), run_time=1.0)
         self.wait(1.4)
         n = nota(self, n, "três pesos empurram o ponteiro")
-        pesos = [("custo do erro", RED, 1.9, "erro caro pede freio"),
+        pesos = [("custo do erro", RED, 2.05, "erro caro pede freio"),
                  ("reversibilidade", GREEN, 0.55, "dá para desfazer?"),
-                 ("evidência", BLUE, -0.8, "histórico de acertos")]
+                 ("evidência", BLUE, -0.95, "histórico de acertos")]
         w_pesos = max(3.9, max(Text(p[0], font_size=29).width for p in pesos) + 0.7)
         caixas_peso = []
         for nome, cor, y, papel in pesos:
             caixa_peso = cx(nome, [4.65, y, 0], cor, w_pesos, 0.9, 29)
             caixas_peso.append(caixa_peso)
-            anot = tx(papel, [4.65, y - 0.72, 0], GREY_B, 25)
+            anot = tx(papel, [4.65, y - 0.7, 0], GREY_B, 25)
             self.play(FadeIn(caixa_peso, shift=RIGHT*0.3), FadeIn(anot), run_time=0.9)
             self.wait(0.5)
         for ang, texto_nota in [(2.05, "erro barato e reversível: pode avançar"),

@@ -79,15 +79,19 @@ class RespostaVersusTrajetoria(Scene):
         self.play(Create(divisor), run_time=0.8)
         n = nota(self, n, "num agente, avalia-se um caminho inteiro no ambiente", YELLOW)
         rng = np.random.default_rng(5)
+        caminho_pts = [[-1.2, -1.8, 0], [0.4, -0.9, 0], [1.3, -1.5, 0], [2.6, -0.4, 0],
+                       [3.4, 0.7, 0], [4.6, 0.5, 0], [5.6, 1.6, 0]]
         estados = []
-        for i in range(14):
-            estados.append([float(rng.uniform(-1.4, 5.9)), float(rng.uniform(-2.1, 2.5)), 0])
+        while len(estados) < 14:
+            cand = [float(rng.uniform(-1.4, 5.7)), float(rng.uniform(-2.0, 2.25)), 0]
+            # ponto de fundo nao colide com o caminho nem com o rotulo do topo
+            if min(abs(cand[0] - p[0]) + abs(cand[1] - p[1]) for p in caminho_pts) < 0.85:
+                continue
+            estados.append(cand)
         nos = VGroup(*[ponto(p, GREY_B, 0.09) for p in estados])
         self.play(LaggedStart(*[FadeIn(x, scale=0.6) for x in nos], lag_ratio=0.1), run_time=1.5)
         rot_estados = tx("estados do ambiente", [2.2, 3.0, 0], GREY_B, 30)
         self.play(FadeIn(rot_estados), run_time=0.7)
-        caminho_pts = [[-1.2, -1.8, 0], [0.4, -0.9, 0], [1.3, -1.5, 0], [2.6, -0.4, 0],
-                       [3.4, 0.7, 0], [4.6, 0.5, 0], [5.6, 1.6, 0]]
         caminho = VGroup(*[linha(caminho_pts[i], caminho_pts[i+1], GREEN, 6) for i in range(6)])
         marcos = VGroup(*[ponto(p, GREEN, 0.1) for p in caminho_pts])
         for seg, m in zip(caminho, marcos):
@@ -96,8 +100,8 @@ class RespostaVersusTrajetoria(Scene):
         desvio = VGroup(linha([2.6, -0.4, 0], [3.9, -1.7, 0], RED, 5),
                         linha([3.9, -1.7, 0], [5.5, -1.9, 0], RED, 5),
                         ponto([5.5, -1.9, 0], RED, 0.11))
-        rot_desvio = tx("desvio que se compõe", [4.4, -2.45, 0], RED, 28)
-        anot_passo = tx("cada marco: um passo do agente", [-0.55, -2.52, 0], GREY_B, 25)
+        rot_desvio = tx("desvio que se compõe", [4.65, -2.5, 0], RED, 28)
+        anot_passo = tx("cada marco: um passo do agente", [-0.95, -2.52, 0], GREY_B, 25)
         self.play(Create(desvio), FadeIn(rot_desvio), FadeIn(anot_passo), run_time=1.3)
         self.wait(1.4)
         n = nota(self, n, "a nota mora na trajetória, não só no destino", GREEN)

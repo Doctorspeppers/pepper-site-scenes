@@ -67,29 +67,33 @@ class TresBenchmarksTresOraculos(Scene):
     def construct(self):
         abertura(self, "Três benchmarks, três oráculos", Text("quem julga é o mundo, não a opinião", font_size=32, color=GREY_B))
         n = nota(self, None, "cada benchmark tem um juiz diferente")
-        paineis = [("SWE-bench", -4.3, BLUE, ["testes: OK", "testes: OK", "testes: OK"], "a suíte decide", "corrige código"),
-                   ("GAIA", 0, ORANGE, ["resposta exata", "conferida", "letra a letra"], "o gabarito decide", "perguntas com gabarito"),
-                   ("WebArena", 4.3, GREEN, ["estado final", "do site", "simulado"], "o ambiente decide", "navega num site")]
-        # chips dos tres paineis com a mesma largura (maior texto + 0.7)
-        w_linhas = max(3.2, max(Text(it, font_size=27).width for p in paineis for it in p[3]) + 0.7)
-        for nome, x, cor, itens, juiz, dominio in paineis:
-            moldura = RoundedRectangle(corner_radius=0.14, width=3.95, height=3.9, color=cor,
-                                       fill_color=cor, fill_opacity=0.07, stroke_width=3).move_to([x, 0.45, 0])
-            titulo = tx(nome, [x, 1.95, 0], cor, 33)
-            linhas = VGroup(*[cx(it, [x, 1.25 - 0.92*i, 0], cor, w_linhas, 0.65, 27) for i, it in enumerate(itens)])
-            rot_juiz = tx(juiz, [x, -1.95, 0], cor, 25)
-            anot = tx(dominio, [x, -2.52, 0], GREY_B, 25)
-            self.play(Create(moldura), FadeIn(titulo), run_time=1.0)
+        # sigla por extenso logo abaixo do nome, dentro do painel
+        paineis = [("SWE-bench", "engenharia de software", -4.3, BLUE, ["testes: OK", "testes: OK", "testes: OK"], "a suíte decide", "corrige código"),
+                   ("GAIA", "assistentes gerais de IA", 0, ORANGE, ["resposta exata", "conferida", "letra a letra"], "o gabarito decide", "perguntas com gabarito"),
+                   ("WebArena", "arena de sites simulados", 4.3, GREEN, ["estado final", "do site", "simulado"], "o ambiente decide", "navega num site")]
+        w_linhas = max(3.2, max(Text(it, font_size=27).width for p in paineis for it in p[4]) + 0.7)
+        for nome, expansao, x, cor, itens, juiz, dominio in paineis:
+            moldura = RoundedRectangle(corner_radius=0.14, width=3.95, height=3.7, color=cor,
+                                       fill_color=cor, fill_opacity=0.07, stroke_width=3).move_to([x, 0.8, 0])
+            titulo = tx(nome, [x, 2.27, 0], cor, 33)
+            exp = tx(expansao, [x, 1.81, 0], GREY_B, 25)
+            if exp.width > 3.5:
+                exp.scale_to_fit_width(3.5)
+            linhas = VGroup(*[cx(it, [x, 1.2 - 0.85*i, 0], cor, w_linhas, 0.65, 27) for i, it in enumerate(itens)])
+            rot_juiz = tx(juiz, [x, -1.38, 0], cor, 25)
+            anot = tx(dominio, [x, -1.88, 0], GREY_B, 25)
+            self.play(Create(moldura), FadeIn(titulo), FadeIn(exp), run_time=1.0)
             self.play(LaggedStart(*[FadeIn(l, shift=UP*0.25) for l in linhas], lag_ratio=0.3), run_time=1.5)
             self.play(FadeIn(rot_juiz), FadeIn(anot), run_time=0.7)
             self.wait(0.9)
         n = nota(self, n, "nada de juiz opinando: o veredito é verificável", GREEN)
         self.wait(1.8)
-        rot_carimbo = tx("número com data!", [0, 0, 0], RED, 34)
-        carimbo = VGroup(RoundedRectangle(corner_radius=0.1, width=max(4.6, rot_carimbo.width + 0.7),
-                                          height=max(1.0, rot_carimbo.height + 0.36),
-                                          color=RED, fill_color=BLACK, fill_opacity=0.88, stroke_width=5),
-                         rot_carimbo).move_to([0, 0.45, 0]).rotate(-0.18)
-        self.play(FadeIn(carimbo, scale=1.7), run_time=0.9)
+        # carimbo em faixa propria abaixo dos paineis: nao cobre chip nem rotulo
+        rot_carimbo = tx("número com data!", [0, 0, 0], RED, 32)
+        carimbo = VGroup(RoundedRectangle(corner_radius=0.1, width=max(4.4, rot_carimbo.width + 0.7),
+                                          height=max(0.8, rot_carimbo.height + 0.36),
+                                          color=RED, fill_color=BLACK, fill_opacity=0.92, stroke_width=5),
+                         rot_carimbo).move_to([0, -2.62, 0]).rotate(-0.05)
+        self.play(FadeIn(carimbo, scale=1.35), run_time=0.9)
         n = nota(self, n, "benchmark envelhece: sempre pergunte a data", RED)
         self.wait(3.0)

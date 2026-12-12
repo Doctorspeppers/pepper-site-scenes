@@ -74,11 +74,15 @@ class CercasEmCamadas(Scene):
                    ("registro", YELLOW, 0.9, "deixa o rastro")]
         grupos = []
         for i, (nome, cor, opacidade, papel) in enumerate(portoes):
-            x = -5.2 + 2.3*i
+            x = -5.35 + 2.12*i
             barra = Rectangle(width=0.42, height=3.4, color=cor, fill_color=cor,
                               fill_opacity=opacidade, stroke_width=3).move_to([x, 0.55, 0])
             rot = tx(nome, [x, -1.65, 0], cor, 28)
-            anot = tx(papel, [x, 2.62 + 0.48 * (i % 2), 0], GREY_B, 25)
+            if rot.width > 1.9:
+                rot.scale_to_fit_width(1.9)
+            anot = tx(papel, [x, 2.58 + 0.55 * (i % 2), 0], GREY_B, 25)
+            if anot.width > 2.0:
+                anot.scale_to_fit_width(2.0)
             grupos.append(VGroup(barra, rot, anot))
         for g in grupos:
             self.play(FadeIn(g, shift=UP*0.3), run_time=0.75)
@@ -87,17 +91,17 @@ class CercasEmCamadas(Scene):
         self.play(Indicate(grupos[1][0], color=WHITE, scale_factor=1.1), run_time=1.2)
         self.wait(1.4)
         n = nota(self, n, "os sólidos são código: validam, negam, registram", GREEN)
-        acao = ponto([-6.35, 0.55, 0], WHITE, 0.14)
-        rot_acao = tx("ação", [-6.35, 1.15, 0], WHITE, 30)
+        acao = ponto([-6.3, 0.55, 0], WHITE, 0.14)
+        rot_acao = tx("ação", [-6.3, 1.15, 0], WHITE, 30)
         self.play(FadeIn(acao), FadeIn(rot_acao), run_time=0.7)
         for i in range(5):
-            x = -5.2 + 2.3*i
+            x = -5.35 + 2.12*i
             extras = [FadeOut(rot_acao)] if i == 0 else []
             self.play(acao.animate.move_to([x, 0.55, 0]), *extras, run_time=0.95)
             self.play(Indicate(grupos[i][0], scale_factor=1.06), run_time=0.65)
             self.wait(0.3)
-        self.play(acao.animate.move_to([5.9, 0.55, 0]), run_time=1.0)
-        destino = cx("mundo", [5.9, 1.75, 0], GREEN, 2.0, 0.85, 30)
+        self.play(acao.animate.move_to([5.45, 0.55, 0]), run_time=1.0)
+        destino = cx("mundo", [5.45, 1.8, 0], GREEN, 2.0, 0.85, 30)
         self.play(FadeIn(destino), run_time=0.8)
         self.wait(1.2)
         n = nota(self, n, "defesa em profundidade: nenhuma cerca sozinha basta", YELLOW)
