@@ -234,8 +234,10 @@ RAIO_ATOMO = {"C": 0.30, "O": 0.28, "H": 0.17}
 
 
 def atomo(elemento, pos):
-    return Sphere(radius=RAIO_ATOMO[elemento], resolution=(8, 8),
-                  color=COR_ATOMO[elemento], fill_opacity=1).move_to(pos)
+    # Dot (disco) em vez de Sphere: no Cairo, 24 esferas a 1080p60
+    # inviabilizam o render; o disco mantém cor CPK e leitura bola-e-vareta.
+    return Dot(pos, radius=RAIO_ATOMO[elemento],
+               color=COR_ATOMO[elemento], fill_opacity=1)
 
 
 def ligacao(a, b, espessura=0.035):
@@ -329,11 +331,11 @@ class Fermentacao3D(ThreeDScene):
         # --- valor_cor marca o destino de cada carbono ---
         leg = trocar_texto_fixo(
             self, leg,
-            "azul: carbono que vai para o etanol · vermelho: para o CO₂")
+            "azul: carbono que vai para o etanol · laranja: para o CO₂")
         self.play(AnimationGroup(
             *[atomos[n].animate.set_color(valor_cor(0.85))
               for n in ["C1", "C2", "C3", "C4"]],
-            *[atomos[n].animate.set_color(valor_cor(-0.85))
+            *[atomos[n].animate.set_color(ORANGE)
               for n in ["C5", "C6"]],
             lag_ratio=0.08), run_time=1.4)
         self.wait(0.6)
@@ -380,7 +382,8 @@ class Fermentacao3D(ThreeDScene):
         # --- A quebra: cascata move cada átomo ao seu destino ---
         leg = trocar_texto_fixo(
             self, leg, "os mesmos 24 átomos, rearranjados")
-        self.play(FadeOut(titulo_mol), FadeOut(lig_glicose), run_time=0.8)
+        self.play(FadeOut(titulo_mol), FadeOut(levedura),
+                  FadeOut(lig_glicose), run_time=0.8)
         self.remove_fixed_in_frame_mobjects(titulo_mol)
         destinos = {id(atomos[n]): destino[n] for n in destino}
         self.play(cascata(list(atomos.values()),
@@ -402,9 +405,9 @@ class Fermentacao3D(ThreeDScene):
 
         # --- Rótulos, equação balanceada e fecho ---
         rot_etanol = Text("etanol ×2", font_size=30, color=BLUE_B)
-        rot_etanol.move_to(LEFT * 2.7 + UP * 2.75)
-        rot_co2 = Text("gás carbônico ×2", font_size=30, color=RED_B)
-        rot_co2.move_to(RIGHT * 2.9 + UP * 2.75)
+        rot_etanol.move_to(LEFT * 1.9 + UP * 2.8)
+        rot_co2 = Text("gás carbônico ×2", font_size=30, color=ORANGE)
+        rot_co2.move_to(RIGHT * 5.0 + UP * 0.35)
         equacao = Text("C₆H₁₂O₆  →  2 C₂H₅OH  +  2 CO₂",
                        font_size=38, color=WHITE)
         equacao.move_to(DOWN * 3.3)
