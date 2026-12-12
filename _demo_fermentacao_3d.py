@@ -234,7 +234,7 @@ RAIO_ATOMO = {"C": 0.30, "O": 0.28, "H": 0.17}
 
 
 def atomo(elemento, pos):
-    return Sphere(radius=RAIO_ATOMO[elemento], resolution=(14, 14),
+    return Sphere(radius=RAIO_ATOMO[elemento], resolution=(8, 8),
                   color=COR_ATOMO[elemento], fill_opacity=1).move_to(pos)
 
 

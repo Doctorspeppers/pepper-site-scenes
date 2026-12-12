@@ -242,10 +242,10 @@ class DemoHelpers3D(ThreeDScene):
         rng = np.random.default_rng(7)
         pontos = VGroup()
         for centro in [np.array([-1.7, 0.0, 0.0]), np.array([1.7, 0.0, 0.0])]:
-            for _ in range(35):
+            for _ in range(18):
                 p = centro + rng.normal(0, 0.55, 3)
                 v = float(np.clip(p[0] / 2.6, -1.0, 1.0))
-                pontos.add(Dot3D(p, radius=0.075, color=valor_cor(v)))
+                pontos.add(Dot(p, radius=0.09, color=valor_cor(v)))
         eixos = ThreeDAxes(x_range=[-3, 3, 1], y_range=[-3, 3, 1],
                            z_range=[-2, 2, 1], x_length=6.4, y_length=6.4,
                            depth=4.2)
@@ -261,7 +261,7 @@ class DemoHelpers3D(ThreeDScene):
         leg = trocar_texto_fixo(
             self, leg, "cascata entra em onda; a câmera orbita e a legenda fica")
         self.begin_ambient_camera_rotation(rate=0.12)
-        self.wait(3.0)
+        self.wait(2.2)
         self.stop_ambient_camera_rotation()
 
         # coluna() na camada fixa: legenda de blocos uniformes.
@@ -276,8 +276,8 @@ class DemoHelpers3D(ThreeDScene):
         destaque_fixo(self, legenda[0])
 
         # seta_entre() também só na camada fixa (é uma seta 2D).
-        entrada = chip("entrada", TEAL, fs=26).move_to(RIGHT * 2.9 + UP * 3.0)
-        saida = chip("saída", PURPLE, fs=26).move_to(RIGHT * 5.5 + UP * 3.0)
+        entrada = chip("entrada", TEAL, fs=26).move_to(RIGHT * 2.45 + UP * 3.0)
+        saida = chip("saída", PURPLE, fs=26).move_to(RIGHT * 5.65 + UP * 3.0)
         seta = seta_entre(entrada, saida, rotulo="fluxo")
         self.add_fixed_in_frame_mobjects(entrada, saida, seta)
         leg = trocar_texto_fixo(
@@ -290,6 +290,6 @@ class DemoHelpers3D(ThreeDScene):
         leg = trocar_texto_fixo(
             self, leg, "valor_cor e cascata no espaço; o resto, na camada fixa")
         self.begin_ambient_camera_rotation(rate=0.12)
-        self.wait(2.5)
+        self.wait(2.0)
         self.stop_ambient_camera_rotation()
         self.wait(0.8)
