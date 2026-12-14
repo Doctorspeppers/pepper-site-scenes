@@ -289,3 +289,48 @@ cabeçalho para cada cena. Demo: `scenes/_demo_helpers.py`
 - Regra herdada do 3b1b: objeto que se repete em 3+ cenas vira classe
   com método de animação próprio (P1: `RedeNeural`, `MatrizValores`,
   `Medidor`, `fluxo`, `equacao` — ainda não implementados).
+
+## Referência de pontos: âncoras nomeadas (feedback do Pepper, 2026-12-14)
+
+Conflitos de posicionamento (elemento solto, chip sobre rótulo, círculo
+fora do lugar) nasceram de coordenadas chutadas cena a cena. Regra:
+**posicionar por âncora nomeada e relação entre elementos, nunca por
+coordenada solta.**
+
+A cena é 1920×1080 (Manim x −7,11..7,11, y −4..4) e no reel ela é
+escalada para 1152×648 com crop lateral de 36px/lado: a faixa visível
+é x ≈ −6,67..6,67. Título do reel fica acima da cena e legenda/barra
+abaixo, então o diagrama vive dentro da área segura abaixo.
+
+Âncoras padrão (declarar no topo da cena, após os helpers):
+
+```python
+AREA_X = 6.2          # |x| máximo de qualquer bounding box
+AREA_TOPO = 3.35      # y máximo do diagrama
+AREA_BASE = -3.35     # y mínimo do diagrama
+CENTRO = ORIGIN
+ESQ = LEFT * 4.6      # coluna esquerda
+MEIO_ESQ = LEFT * 2.3
+MEIO_DIR = RIGHT * 2.3
+DIR = RIGHT * 4.6     # coluna direita
+LINHA_TITULO = 3.0    # y dos rótulos de coluna
+LINHA_BASE = -2.6     # y da fileira de resultados/guardados
+```
+
+- Elemento novo entra por referência: `move_to(ESQ + UP*1.2)`,
+  `next_to(outro, DOWN, buff=0.3)`, `align_to(outro, LEFT)`,
+  `arrange(...)` — o número solto só aparece derivado de âncora.
+- Círculos e grades derivam de centro nomeado + raio:
+  `centro + raio * np.array([cos(a), sin(a), 0])` com ângulos
+  calculados uniformemente; nunca posicionar item de círculo à mão.
+  Rótulo de item de círculo fica fora do raio, sem sobrepor vizinho.
+- Token que viaja (valor indo para a operação) pousa em ponto
+  derivado da caixa de destino sem cobrir o texto dela: pouso ao lado
+  ou sobre a seta, nunca sobre o rótulo.
+- Antes de renderizar, validar por número: bounding boxes dentro de
+  |x| ≤ AREA_X e y em [AREA_BASE, AREA_TOPO], sem sobreposição entre
+  elementos simultâneos, respiro ≥ 0,25 entre vizinhos, alinhamentos
+  conferidos. Depois, frames a cada 1s olhados de verdade, com zoom
+  em bordas e diagramas densos.
+- Diagrama ocupa a área útil entre as âncoras (padrão ENIAC aprovado):
+  pequeno e jogado num canto com buraco preto é defeito, não estilo.
